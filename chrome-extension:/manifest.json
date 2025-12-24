@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Paste JD → n8n",
+  "version": "1.0.0",
+  "description": "Paste or grab a job description and send it to n8n live webhook.",
+  "action": {
+    "default_title": "Paste JD → n8n",
+    "default_popup": "popup.html"
+  },
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": [
+    "https://varundev7.app.n8n.cloud/*"
+  ]
+}

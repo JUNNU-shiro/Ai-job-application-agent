@@ -1,0 +1,38 @@
+body {
+  font-family: system-ui;
+  width: 360px;
+  margin: 12px;
+}
+
+h1 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+label {
+  font-size: 12px;
+  margin-top: 8px;
+  display: block;
+}
+
+input, textarea, select, button {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+pre {
+  margin-top: 10px;
+  font-size: 12px;
+}

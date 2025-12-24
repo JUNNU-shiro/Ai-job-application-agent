@@ -1,0 +1,318 @@
+{
+  "name": "Job Application Logger",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-application",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d9319ccb-8480-4add-835c-1055037e88c2",
+      "name": "Webhook",
+      "webhookId": "840331cd-d107-4f72-b575-dc9e3d7a8318"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "2cd030fe-08bf-8040-9b36-c32f699da1b8",
+          "__regex": "^([0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})"
+        },
+        "title": "={{$json.body.company}} — {{$json.body.role}}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Title|title",
+              "title": "={{ $json.company_final }}\n"
+            },
+            {
+              "key": "Company — Role|rich_text",
+              "textContent": "={{ $json.role_final }}\n"
+            },
+            {
+              "key": "Job URL|url",
+              "ignoreIfEmpty": true,
+              "urlValue": "={{$json.body.job_url}}"
+            },
+            {
+              "key": "Location|rich_text"
+            },
+            {
+              "key": "Contract|select",
+              "selectValue": "={{$json.body.contract}}"
+            },
+            {
+              "key": "Date Applied|date",
+              "date": "={{$now}}",
+              "timezone": "Europe/Paris"
+            },
+            {
+              "key": "Status|select",
+              "selectValue": "Applied"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        0
+      ],
+      "id": "60c1ff81-4ab1-4f8c-b156-fc1bed705963",
+      "name": "Create a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "rjRiSv3PNJpX7nqs",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-3.5-turbo",
+          "mode": "list",
+          "cachedResultName": "GPT-3.5-TURBO"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a professional career coach and hiring manager.\nWrite concise, human, tailored cover letters.\nAvoid generic phrases.\nKeep it professional and confident.\n"
+            },
+            {
+              "content": "=Write a tailored cover letter for the role specified below.\n\nJOB DETAILS (authoritative, do not reinterpret):\nCompany: {{$json.company_final}}\nRole title: {{$json.role_final}}\nLocation: {{$json.location}}\nContract type: {{$json.job_type}}\n\nCANDIDATE DETAILS:\nName: Varun Sai Bera\nEmail: varunsai14@gmail.com\nLocation: Lille, France\nEducation: Master's in Data Analytics & Artificial Intelligence\nCore skills: Python, SQL, Machine Learning, Automation, Data Engineering, Analytics\nProfile: Consulting-oriented, data-driven problem solver with hands-on technical experience\n\nINSTRUCTIONS:\n- Write the letter specifically for the Role title above.\n- Align skills and experience to that role, even if it is not a pure data analyst position.\n- If the role includes words like Automation, Developer, Engineer, or Internship, reflect that explicitly.\n- Do NOT call the role a Data Analyst unless the role title explicitly says so.\n- Do NOT invent professional experience or certifications.\n- If the job requires skills not explicitly listed, you may frame them as academic exposure, project-based use, or active learning.\n- Emphasize adaptability, learning speed, and transferability of skills.\n- Natural, confident, human tone.\n- No em dashes.\n- No bullet points.\n- No placeholders.\n- 180 to 230 words.\n\nUse the job description below only for context and responsibilities:\n{{$json.text_clean}}\n\nOutput only the final cover letter text.\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        640,
+        0
+      ],
+      "id": "c36b82b6-a521-40b0-b2c5-a4f5e47e4f25",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "eTcfX4OryRLFVI1g",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{$node[\"Create a database page\"].json.id}}\n",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Notes|rich_text",
+              "textContent": "={{$node[\"Message a model\"].json.output[0].content[0].text}}\n\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        992,
+        32
+      ],
+      "id": "46af72e4-bc25-4471-a2ca-d557ec7ec6bb",
+      "name": "Update a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "rjRiSv3PNJpX7nqs",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"ok\",\n  \"message\": \"Job received and processed\"\n}\n",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, OPTIONS"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1200,
+        32
+      ],
+      "id": "5f6c1456-b7a4-43d0-8be7-406e7ae55847",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// FINAL: Robust non-LLM parser for pasted job-posting text (no URL needed)\n// n8n Code node mode: Run once for all items\n\nconst data = items[0].json;\n\n// ---------- 1) Pick the pasted text ----------\nconst pickLongestString = (obj) => {\n  let best = \"\";\n  const seen = new Set();\n\n  const walk = (x) => {\n    if (!x) return;\n    if (typeof x === \"string\") {\n      if (x.length > best.length) best = x;\n      return;\n    }\n    if (typeof x !== \"object\") return;\n    if (seen.has(x)) return;\n    seen.add(x);\n\n    if (Array.isArray(x)) {\n      for (const v of x) walk(v);\n    } else {\n      for (const v of Object.values(x)) walk(v);\n    }\n  };\n\n  walk(obj);\n  return best;\n};\n\nlet raw =\n  data.text ??\n  data.body?.text ??\n  data.content ??\n  data.jobText ??\n  data.payload?.text ??\n  pickLongestString(data) ??\n  \"\";\n\nraw = String(raw);\n\n// ---------- 2) Normalize ----------\nconst normalize = (s) =>\n  String(s)\n    .replace(/\\\\r\\\\n/g, \"\\n\")\n    .replace(/\\\\n/g, \"\\n\")\n    .replace(/\\\\r/g, \"\\n\")\n    .replace(/\\r/g, \"\\n\")\n    .replace(/[ \\t]+\\n/g, \"\\n\")\n    .replace(/\\n{3,}/g, \"\\n\\n\")\n    .trim();\n\nconst text = normalize(raw);\nconst lines = text.split(\"\\n\").map((l) => l.trim()).filter(Boolean);\nconst lc = (s) => (s || \"\").toLowerCase();\n\n// Noise filters (common UI junk)\nconst noiseRe =\n  /(skip to main content|career menu|change language|show more options|reactivate premium|people you can reach out to|access exclusive|see how you compare|matches your job preferences|save\\b|apply\\b|log in|log out|submit|email|required|privacy policy|manage cookies|sections|home|candidate login|employee login)/i;\n\n// ---------- helpers ----------\nconst findAfterLabel = (label) => {\n  const idx = lines.findIndex((l) => lc(l) === lc(label));\n  return idx >= 0 ? (lines[idx + 1] || \"\") : \"\";\n};\n\nconst findInlineLabel = (label) => {\n  const re = new RegExp(`${label}\\\\s*[:\\\\-]?\\\\s*(.+)$`, \"i\");\n  for (const l of lines) {\n    const m = l.match(re);\n    if (m && m[1]) return m[1].trim();\n  }\n  return \"\";\n};\n\nconst firstMeaningful = (arr, maxLen = 100) =>\n  (arr || []).find((l) => l && l.length <= maxLen && !noiseRe.test(l)) || \"\";\n\n// ---------- 3) Detect likely LinkedIn paste ----------\nconst isLinkedInLike =\n  lines.slice(0, 25).some((l) => /logo$/i.test(l)) &&\n  lines.slice(0, 40).some((l) => /·/.test(l)) &&\n  lines.some((l) => /^About the job$/i.test(l));\n\n// ---------- 4) Extract workplace type & job type ----------\nlet workplace_type = \"\";\nif (lines.some((l) => /^Hybrid$/i.test(l))) workplace_type = \"Hybrid\";\nelse if (lines.some((l) => /^Remote$/i.test(l))) workplace_type = \"Remote\";\nelse if (lines.some((l) => /^On-site$/i.test(l))) workplace_type = \"On-site\";\n\nlet job_type = \"\";\nif (lines.some((l) => /^Full-time$/i.test(l))) job_type = \"Full-time\";\nelse if (lines.some((l) => /^Part-time$/i.test(l))) job_type = \"Part-time\";\nelse if (lines.some((l) => /^Internship$/i.test(l))) job_type = \"Internship\";\nelse if (lines.some((l) => /^Contract$/i.test(l))) job_type = \"Contract\";\nelse if (lines.some((l) => /^Temporary$/i.test(l))) job_type = \"Temporary\";\nelse if (lines.some((l) => /^Stage$/i.test(l))) job_type = \"Internship\"; // FR stage\n\n// ---------- 5) Salary extraction ----------\nlet salary =\n  findAfterLabel(\"Monthly salary\") ||\n  findInlineLabel(\"Monthly salary\") ||\n  findAfterLabel(\"Salary\") ||\n  findInlineLabel(\"Salary\") ||\n  \"\";\n\nif (!salary) {\n  const m = text.match(/Remun[ée]ration[^0-9€]*(\\d[\\d\\s.,]*\\s?€[^.\\n]*)/i);\n  if (m) salary = m[1].trim();\n}\n\n// Generic currency match\nif (!salary) {\n  const m = text.match(/(?:€|\\$|£)\\s?\\d[\\d\\s.,]*(?:\\s?-\\s?(?:€|\\$|£)?\\s?\\d[\\d\\s.,]*)?/);\n  if (m) salary = m[0].replace(/\\s{2,}/g, \" \").trim();\n}\n\n// ---------- 6) Company / Role / Location extraction ----------\nlet company = \"\";\nlet role = \"\";\nlet location = \"\";\nlet posted_info = \"\";\n\n// 6A) LinkedIn path (high accuracy)\nif (isLinkedInLike) {\n  // Company: line after \"<something> logo\" at top\n  for (let i = 0; i < Math.min(lines.length, 25); i++) {\n    if (/logo$/i.test(lines[i])) {\n      const next = lines[i + 1] || \"\";\n      if (next && next.length <= 60 && !noiseRe.test(next)) {\n        company = next.trim();\n        break;\n      }\n    }\n  }\n\n  // Role: first role-like line near top that is not company / not noise\n  const roleHint = /(stage|intern|engineer|analyst|scientist|developer|manager|consultant|strategist|architect|product|data|ai|ml|bi)/i;\n  for (const l of lines.slice(0, 40)) {\n    if (noiseRe.test(l)) continue;\n    if (company && lc(l) === lc(company)) continue;\n    if (roleHint.test(l) && l.length >= 4 && l.length <= 100) {\n      role = l.trim();\n      break;\n    }\n  }\n\n  // Location + posted info line: \"Paris, ... France · 1 week ago · Over ...\"\n  const locLine = lines.find((l) => l.includes(\"·\") && /France/i.test(l));\n  if (locLine) {\n    const parts = locLine.split(\"·\").map((p) => p.trim());\n    location = parts[0] || \"\";\n    posted_info = parts[1] || \"\";\n  }\n}\n\n// 6B) Career-site / generic path\nif (!company) {\n  // \"Company · Location\" pattern (often appears)\n  const dotLine = lines.find((l) => l.includes(\" · \"));\n  if (dotLine) {\n    const parts = dotLine.split(\" · \").map((s) => s.trim());\n    company = parts[0] || \"\";\n    if (!location && parts[1]) location = parts[1];\n  }\n}\n\n// '\"X\" career website'\nif (!company) {\n  const m = text.match(/\"([^\"]{2,80})\"\\s+career website/i);\n  if (m) company = m[1].trim();\n}\n\n// If still missing, try \"X is an international...\" pattern\nif (!company) {\n  const m = text.match(/^([A-Z][A-Za-z0-9&().,\\- ]{2,80})\\s+is\\s+(an|a)\\s+/m);\n  if (m) company = m[1].trim();\n}\n\n// Role from repeated title block (career sites often repeat title)\nif (!role) {\n  const roleHint = /(stage|intern|engineer|analyst|scientist|developer|manager|consultant|strategist|architect|product|data|ai|ml|bi)/i;\n  const top = lines.slice(0, 80).filter((l) => !noiseRe.test(l) && l.length <= 110);\n\n  // Count repeats\n  const counts = {};\n  for (const l of top) {\n    if (roleHint.test(l)) counts[l] = (counts[l] || 0) + 1;\n  }\n  const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];\n  if (best && best[1] >= 2) role = best[0];\n\n  // Otherwise pick first role-like line\n  if (!role) role = top.find((l) => roleHint.test(l)) || \"\";\n}\n\n// Location label fallback\nif (!location) {\n  location = findAfterLabel(\"Location\") || findInlineLabel(\"Location\") || \"\";\n}\n\n// Posted info fallback (e.g., \"1 week ago\" lines)\nif (!posted_info) {\n  const p = lines.find((l) => /\\b(\\d+\\s+(day|days|week|weeks|month|months)\\s+ago)\\b/i.test(l) || /\\bReposted\\b/i.test(l));\n  posted_info = p || \"\";\n}\n\n// ---------- 7) Clean up + fallbacks (never break Notion) ----------\nconst company_final = (company && !noiseRe.test(company)) ? company : \"Unknown Company\";\nconst role_final = (role && !noiseRe.test(role)) ? role : \"Untitled role\";\n\nconst confidence = {\n  company: company_final !== \"Unknown Company\" ? \"high\" : \"low\",\n  role: role_final !== \"Untitled role\" ? \"high\" : \"low\",\n  salary: salary ? \"high\" : \"low\",\n  location: location ? \"high\" : \"low\",\n  linkedin_like: isLinkedInLike ? \"yes\" : \"no\",\n};\n\nreturn [{\n  json: {\n    ...data,\n    company_final,\n    role_final,\n    location: location || \"\",\n    workplace_type: workplace_type || \"\",\n    job_type: job_type || \"\",\n    posted_info: posted_info || \"\",\n    salary: salary || \"\",\n    parse_confidence: confidence,\n    text_clean: text,\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "51f49cc7-f187-4c34-b239-f65a8a4a0204",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "varundev7.app.n8n.cloud",
+            "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+            "content-length": "1454",
+            "accept": "*/*",
+            "accept-encoding": "gzip, br",
+            "accept-language": "en-US,en;q=0.9",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "89.227.251.106",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "FR",
+            "cf-ray": "9b18e79f54b5248e-CDG",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "cookie": "rl_page_init_referrer=RudderEncrypt%3AU2FsdGVkX18DLj1HWdY8aJlofxdYYYn0%2BLVm93wfZh%2FAjMPj85abaKswm3%2FqLY71; rl_page_init_referring_domain=RudderEncrypt%3AU2FsdGVkX18CjIMarf4wkQxwqv6J55QjTp1mXrn3Azs%3D; _ga=GA1.1.1141220868.1766059139; _fbp=fb.1.1766059139138.733823375729805015; _ga_0SC4FF2FH9=GS2.1.s1766068532$o2$g1$t1766069773$j60$l0$h0; n8n_anonymous_id=145d4b83-cbc8-4aae-ab6f-6d95c80c2f5d; rl_anonymous_id=RudderEncrypt%3AU2FsdGVkX19DghmXXE%2FISUnyfoFgd3u96wyLMfTVQ2jXQP144vdss0xQtf%2F6pNq0lqbWNUoGIS7Pw4CyE76nvQ%3D%3D; rl_user_id=RudderEncrypt%3AU2FsdGVkX1%2BfTtz3t6lI6GLJysfsWMWbhF%2B28SHlb0NeI8JiGDiayO%2B27UYsQcBpAIIE9QGBGv68Rzqe7cbteAut4ul6NDcf846r48bOfNZcf9SuP9VXNhVi8LCGp2Lx8%2FDraM0rrCXYAXydLEa%2BjfAQnSj%2BI0%2FDPN12yVtQSfU%3D; rl_trait=RudderEncrypt%3AU2FsdGVkX1%2BuPAd%2BmfrIch877jRBre5lH4KkQTMkeUgVoY8rBw8oj8jWrzFxXsTXmzBEPPec2LHYOLDKMIhN6PycOnGYs%2BYqjLdLXLZoJEg7X0TIZ83CVNzoX39mlskbf6OMyiO9BCb0GgRa6G11r1IKfyn29fJtKCWDZX07MUb8uO4SZ8XINdHuoVfCoxpTqpjjuczVQux1m7RJ1HWkOg%3D%3D; rl_session=RudderEncrypt%3AU2FsdGVkX1%2BoQcPtMkyb8qV7NaRx%2Byacd1KY8aWoaBk%2FNELM6HexfAHxUOo%2FKnF%2Bb%2BtHQdeQtgogo3pmSZdXHyxG5Rl7llRh1vaP1hwgQgVZTBv3mh4zyNS6%2FfiU%2FznI7hqS8P4%2Bxhlv42x7Sjs0xA%3D%3D; ph_phc_4URIAm1uYfJO7j8kWSe0J8lc8IqnstRLS7Jx8NcakHo_posthog=%7B%22distinct_id%22%3A%2229da2e161e3eb7bf0c23e0b153288bd7696c3c52878140c00070c580248f6616%23e906e965-ce11-4147-b8d0-4110ec23e046%22%2C%22%24sesid%22%3A%5Bnull%2Cnull%2Cnull%5D%2C%22%24epp%22%3Atrue%2C%22%24initial_person_info%22%3A%7B%22r%22%3A%22%24direct%22%2C%22u%22%3A%22https%3A%2F%2Fvarundev7.app.n8n.cloud%2Fhome%2Fworkflows%22%7D%7D",
+            "origin": "chrome-extension://hahncdffeggdeejdglccjmddpghgdgha",
+            "priority": "u=1, i",
+            "sec-ch-ua": "\"Google Chrome\";v=\"143\", \"Chromium\";v=\"143\", \"Not A(Brand\";v=\"24\"",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "\"macOS\"",
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "none",
+            "sec-fetch-storage-access": "active",
+            "x-forwarded-for": "89.227.251.106, 104.23.225.69",
+            "x-forwarded-host": "varundev7.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-82-6b58d578cf-9hpj2",
+            "x-is-trusted": "yes",
+            "x-real-ip": "89.227.251.106"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "job_text": "Kesko Senukai Lithuania · Central Office\nAI Engineer (AI Team)\nKesko Senukai Lithuania is an international multi-channel group with 94 physical and 6 e-stores. A leader in the DIY sector, uniting 3,000+ professionals in Lithuania.\n\nApply\n\n\n11%\nResume Match\n1 of 9 keywords\nSimplify\nSimplify\nV1\nV2\nAI Engineer (AI Team)\nWe're looking for a hands-on AI Engineer to help build and improve AI-powered systems across our products. You'll work with LLMs, RAG, vector databases, and modern AI tooling to turn ideas into real solutions.\n\nYour responsibilities will include:\nBuild and optimize AI features, pipelines, and prototypes\nWork with LLMs (prompting, fine-tuning, RAG, evaluation)\nIntegrate vector databases and model-serving components\nCollaborate with product and engineering teams\nEvaluate new models/tools and improve our AI workflows.\nWe are looking for:\n3+ years in AI/ML engineering or similar roles\nStrong Python + experience with AI/ML frameworks (PyTorch, Hugging Face, LangChain, etc.)\nExperience delivering AI/LLM-based solutions\nSolid understanding of data processing & APIs\nCurious, experimental mindset\nNice to have:\nExperience with RAG pipelines, agents, or MCP\nMLOps, CI/CD, or cloud experience\nKnowledge of JavaScript/TypeScript, Node.js, or React\nSection\nKesko Elderly Lithuania\nLocation\nCentral office\nMonthly salary\n€3,300 - €5,500\nEmployment type\nFull-time",
+            "language": "EN"
+          },
+          "webhookUrl": "https://varundev7.app.n8n.cloud/webhook/job-application",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a database page": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Update a database page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a database page": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Create a database page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4b1f17ee-db8c-480c-9311-3fe551639dec",
+  "meta": {
+    "instanceId": "29da2e161e3eb7bf0c23e0b153288bd7696c3c52878140c00070c580248f6616"
+  },
+  "id": "cFBy4mVrduVbt3t4",
+  "tags": []
+}
