@@ -1,3 +1,22 @@
+## 🚀 Project Overview
+Built an AI-powered job application automation system that parses job descriptions and generates tailored applications using LLMs and workflow automation.
+
+## ⚙️ Key Features
+- Extracts job requirements from descriptions
+- Generates tailored CV and cover letters
+- Automates workflows using APIs and orchestration tools
+- Tracks applications in a structured database
+
+## 🧠 Tech Stack
+- Python / APIs
+- LLM (OpenAI or similar)
+- Workflow automation (n8n)
+- Data storage (Notion / Sheets)
+
+## 📊 Impact
+- Reduced manual job application effort significantly
+- Enabled faster and more personalized applications
+
 # Ai-job-application-agent
 End-to-end LLM-powered agent that transforms unstructured job descriptions into structured data and generates ATS-optimized cover letters using event-driven orchestration and human-in-the-loop design.
 ## System Flow
